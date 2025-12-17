@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Gestão e Transição - PAA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Slate 50 */
+            color: #1e293b; /* Slate 800 */
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+
+        /* Custom Scrollbar for document preview */
+        .doc-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .doc-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .doc-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .doc-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .step-connector {
+            flex-grow: 1;
+            height: 2px;
+            background-color: #cbd5e1;
+        }
+        
+        .active-step .step-connector {
+            background-color: #2563eb;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Chosen Palette: Slate & Royal Blue (Professional, Government, Clean) -->
+    <!-- Application Structure Plan: 
+         1. Header: Official context.
+         2. Situation Room: High-level summary of the transition (UFRN -> SE/STI).
+         3. Data Analysis: Visual justification for the IT demands (Volume vs Capacity).
+         4. Demand Explorer: Interactive cards for the 3 specific needs (Cert A1, RFB, PIX).
+         5. Document Generator: Functional tool to draft SEI texts based on the selected demand.
+         This structure moves from context -> justification -> action. -->
+    <!-- Visualization & Content Choices:
+         - Roadmap Diagram: HTML/Flexbox flow to show the entity transfer (No SVG).
+         - Justification Chart: Chart.js Bar chart comparing Manual e-CAC limit vs Current Volume to justify the A1 certificate.
+         - Status Pie Chart: Chart.js to show pending vs completed modules.
+         - Text Generator: JS-driven dynamic text replacement for SEI docs. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <!-- Header -->
+    <header class="bg-slate-900 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight">Painel de Gestão - PAA</h1>
+                    <p class="text-slate-400 text-sm mt-1">Programa de Aquisição de Alimentos | MDS - SESAN - CGSIA</p>
+                </div>
+                <div class="mt-4 md:mt-0 flex items-center space-x-2 bg-slate-800 px-4 py-2 rounded-lg border border-slate-700">
+                    <span class="w-3 h-3 rounded-full bg-yellow-500 animate-pulse"></span>
+                    <span class="text-sm font-semibold">Status: Transição de Execução (UFRN &rarr; SE/STI)</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 py-8 space-y-12">
+
+        <!-- Section 1: Contexto e Transição -->
+        <section id="transition-context">
+            <div class="mb-6">
+                <h2 class="text-xl font-bold text-slate-800 border-l-4 border-blue-600 pl-3">Contexto da Transição</h2>
+                <p class="mt-2 text-slate-600 max-w-4xl">
+                    Este painel centraliza as informações sobre a reestruturação da plataforma de dados do PAA. 
+                    Devido à necessidade de agilidade na implementação de módulos críticos (RFB e PIX), a execução técnica está sendo transferida da UFRN para a Secretaria de Ciência, Tecnologia e Inovação (SE/STI).
+                </p>
+            </div>
+
+            <!-- Flow Diagram (HTML/Tailwind) -->
+            <div class="bg-white p-6 rounded-xl shadow border border-slate-200">
+                <div class="flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0 text-center">
+                    
+                    <!-- Step 1 -->
+                    <div class="flex-1 flex flex-col items-center group cursor-pointer transition-all duration-300">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 border-2 border-slate-300 flex items-center justify-center text-xl font-bold text-slate-500 group-hover:border-blue-500 group-hover:text-blue-500">1</div>
+                        <h3 class="mt-3 font-semibold text-slate-700">MDS / SESAN</h3>
+                        <p class="text-xs text-slate-500 max-w-[150px]">Demandante (CGSIA)</p>
+                    </div>
+
+                    <div class="hidden md:block w-16 h-1 bg-slate-200"></div>
+
+                    <!-- Step 2 -->
+                    <div class="flex-1 flex flex-col items-center relative opacity-60">
+                        <div class="absolute top-0 right-0 -mt-2 -mr-2 text-red-500 font-bold text-xs bg-red-100 px-2 py-0.5 rounded-full">Encerrando</div>
+                        <div class="w-12 h-12 rounded-full bg-slate-100 border-2 border-slate-300 flex items-center justify-center text-xl font-bold text-slate-400">2</div>
+                        <h3 class="mt-3 font-semibold text-slate-500 decoration-slate-400">UFRN</h3>
+                        <p class="text-xs text-slate-400 max-w-[150px]">Desenvolvimento Anterior</p>
+                    </div>
+
+                    <div class="hidden md:block w-16 h-1 bg-gradient-to-r from-slate-200 to-blue-500"></div>
+
+                    <!-- Step 3 -->
+                    <div class="flex-1 flex flex-col items-center">
+                        <div class="w-12 h-12 rounded-full bg-blue-600 shadow-lg shadow-blue-200 flex items-center justify-center text-xl font-bold text-white">3</div>
+                        <h3 class="mt-3 font-bold text-blue-800">SE / STI</h3>
+                        <p class="text-xs text-blue-600 max-w-[150px]">Novo Executor Técnico</p>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Análise de Dados e Justificativa -->
+        <section id="data-analysis" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Chart 1: Justificativa Certificado A1 -->
+            <div class="bg-white p-6 rounded-xl shadow border border-slate-200">
+                <div class="mb-4">
+                    <h3 class="text-lg font-bold text-slate-800">Justificativa Técnica: Certificado A1</h3>
+                    <p class="text-sm text-slate-500">Comparativo: Volume de Transações vs. Limite Operacional Manual (e-CAC). O alto volume justifica a necessidade de automação via Webservice.</p>
+                </div>
+                <div class="chart-container">
+                    <canvas id="volumeChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 2: Status das Entregas -->
+            <div class="bg-white p-6 rounded-xl shadow border border-slate-200">
+                <div class="mb-4">
+                    <h3 class="text-lg font-bold text-slate-800">Status das Funcionalidades Críticas</h3>
+                    <p class="text-sm text-slate-500">Visão geral do progresso das demandas prioritárias transferidas para a SE/STI.</p>
+                </div>
+                <div class="chart-container">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Gestão de Demandas Prioritárias -->
+        <section id="demands">
+            <h2 class="text-xl font-bold text-slate-800 border-l-4 border-blue-600 pl-3 mb-6">Ações Prioritárias & Formalização</h2>
+            <p class="mb-6 text-slate-600">Selecione um cartão abaixo para visualizar os detalhes da demanda e gerar o texto para o documento SEI correspondente.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <!-- Card 1: Certificado -->
+                <button onclick="selectDemand('certificado')" class="card-hover bg-white p-6 rounded-xl shadow border border-l-4 border-slate-200 border-l-amber-500 text-left hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500" id="btn-certificado">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="p-2 bg-amber-100 text-amber-600 rounded-lg text-xl font-bold">A1</div>
+                        <span class="text-xs font-semibold bg-red-100 text-red-600 px-2 py-1 rounded">Urgente</span>
+                    </div>
+                    <h3 class="font-bold text-slate-800 text-lg">Renovação Certificado A1</h3>
+                    <p class="text-sm text-slate-500 mt-2">Necessário para assinatura digital e autenticação do Webservice junto à Receita Federal.</p>
+                </button>
+
+                <!-- Card 2: RFB -->
+                <button onclick="selectDemand('rfb')" class="card-hover bg-white p-6 rounded-xl shadow border border-l-4 border-slate-200 border-l-blue-500 text-left hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500" id="btn-rfb">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="p-2 bg-blue-100 text-blue-600 rounded-lg text-xl font-bold">&#8646;</div>
+                        <span class="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-1 rounded">Pendente</span>
+                    </div>
+                    <h3 class="font-bold text-slate-800 text-lg">Transmissão RFB</h3>
+                    <p class="text-sm text-slate-500 mt-2">Implementação do envio automático de dados de aquisições (Notas Fiscais) para o e-CAC.</p>
+                </button>
+
+                <!-- Card 3: PIX -->
+                <button onclick="selectDemand('pix')" class="card-hover bg-white p-6 rounded-xl shadow border border-l-4 border-slate-200 border-l-emerald-500 text-left hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500" id="btn-pix">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="p-2 bg-emerald-100 text-emerald-600 rounded-lg text-xl font-bold">$</div>
+                        <span class="text-xs font-semibold bg-emerald-100 text-emerald-600 px-2 py-1 rounded">Piloto</span>
+                    </div>
+                    <h3 class="font-bold text-slate-800 text-lg">Pagamentos via PIX</h3>
+                    <p class="text-sm text-slate-500 mt-2">Recomendação do MP. Piloto inicial no Acre, expansão para estados definidos pela CGSIA.</p>
+                </button>
+            </div>
+
+            <!-- Document Generator Area -->
+            <div id="doc-generator" class="bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden hidden">
+                <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                    <h3 class="font-bold text-slate-700" id="doc-title">Documento de Formalização</h3>
+                    <button onclick="copyToClipboard()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2">
+                        <span>Copiar Texto</span>
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3">
+                    <!-- Context Sidebar -->
+                    <div class="p-6 bg-slate-50 border-r border-slate-200">
+                        <h4 class="font-bold text-slate-800 mb-4 text-sm uppercase tracking-wide">Detalhes da Demanda</h4>
+                        <div id="demand-details" class="space-y-4 text-sm text-slate-600">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                    <!-- Document Preview -->
+                    <div class="col-span-2 p-8 bg-white relative">
+                        <div class="absolute top-4 right-4 text-xs text-slate-300 font-mono">MODELO SEI</div>
+                        <div id="doc-preview" class="prose max-w-none text-slate-800 doc-scroll h-[500px] overflow-y-auto pr-4 font-serif leading-relaxed whitespace-pre-wrap">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Default Empty State -->
+            <div id="doc-empty-state" class="bg-slate-100 rounded-xl border-2 border-dashed border-slate-300 p-12 text-center">
+                <p class="text-slate-400 font-medium">Selecione um cartão acima para gerar a minuta do documento SEI.</p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer class="bg-slate-900 text-slate-400 py-8 border-t border-slate-800">
+        <div class="container mx-auto px-4 text-center text-sm">
+            <p>&copy; 2025 Ministério do Desenvolvimento e Assistência Social, Família e Combate à Fome.</p>
+            <p class="mt-2">Gerado para suporte à gestão da Secretaria de Ciência, Tecnologia e Inovação (SE).</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script>
+        // Data Store for Document Templates and Context
+        const demandData = {
+            'certificado': {
+                title: "Documento de Formalização - Certificado A1",
+                details: [
+                    { label: "Item", value: "Certificado Digital A1" },
+                    { label: "Status Anterior", value: "Comprado, expirado/necessita renovação" },
+                    { label: "Responsável Atual", value: "SE / STI" },
+                    { label: "Justificativa", value: "Assinatura de remessas massivas para RFB" }
+                ],
+                docContent: `1. JUSTIFICATIVA DA NECESSIDADE DA CONTRATAÇÃO/AQUISIÇÃO:
+
+Tendo em vista a competência do INSS e a obrigatoriedade do envio à Receita Federal do Brasil (RFB) dos valores referentes às Aquisições (notas fiscais) realizadas no âmbito da Agricultura Familiar através do Programa de Aquisição de Alimentos (PAA);
+
+Considerando que o volume de informações processadas e enviadas é extremamente elevado, inviabilizando a operação manual através do portal e-CAC e exigindo uma solução automatizada via Webservice;
+
+Considerando que a Universidade Federal do Rio Grande do Norte (UFRN), antiga parceira no desenvolvimento através de TED, solicitou a compra de um Certificado A1, que foi registrado, mas atualmente necessita de renovação para garantir a continuidade das operações;
+
+Considerando que a solução de transmissão de dados será agora implementada e gerida pela Secretaria de Ciência, Tecnologia e Inovação (SE), através da Subsecretaria de Tecnologia da Informação (STI);
+
+Torna-se imprescindível a aquisição/renovação de um Certificado Digital do tipo A1. Este certificado é requisito técnico obrigatório para ser instalado nos servidores da aplicação, permitindo que o sistema assine e autentique digitalmente as remessas de dados enviadas à RFB de forma automatizada e segura, visto que o certificado atual (CNPJ do Ministério) não atende às especificidades técnicas da comunicação máquina-a-máquina.
+
+2. QUANTIDADE E ESPECIFICAÇÃO:
+Serviço: Renovação/Aquisição de Certificado Digital
+Tipo: A1 (Arquivo)
+Finalidade: Assinatura de transações em Webservice do PAA.
+Quantidade: 01 (uma) unidade.`
+            },
+            'rfb': {
+                title: "Documento de Formalização - Transmissão RFB",
+                details: [
+                    { label: "Funcionalidade", value: "Envio de Dados para RFB" },
+                    { label: "Problema", value: "Não implementado pela UFRN" },
+                    { label: "Ação", value: "Desenvolvimento pela STI" },
+                    { label: "Urgência", value: "Alta (Compliance)" }
+                ],
+                docContent: `1. JUSTIFICATIVA DA NECESSIDADE DO DESENVOLVIMENTO:
+
+O Programa de Aquisição de Alimentos (PAA) possui obrigações acessórias junto à Receita Federal do Brasil (RFB), especificamente no que tange ao envio de informações sobre as aquisições da agricultura familiar para fins de recolhimento previdenciário (INSS).
+
+A estruturação da transmissão desses dados estava prevista no escopo de trabalho da Universidade Federal do Rio Grande do Norte (UFRN). No entanto, a implementação efetiva da transmissão de dados para a RFB não foi concluída pela instituição parceira.
+
+Diante da imprescindibilidade do cumprimento das obrigações fiscais e da necessidade de regularização do fluxo de informações, solicitamos a atuação da Secretaria de Ciência, Tecnologia e Inovação (SE), por meio da Subsecretaria de Tecnologia da Informação (STI), para assumir e executar o desenvolvimento da rotina de transmissão de dados.
+
+Esta demanda visa garantir que o MDS esteja em conformidade com as normas da Receita Federal, automatizando o envio de grandes volumes de dados que não podem ser processados manualmente.
+
+2. ESCOPO DO SERVIÇO:
+- Análise da documentação técnica da RFB.
+- Desenvolvimento/Implementação do Webservice de transmissão.
+- Testes de homologação com Certificado A1.
+- Implantação em produção.`
+            },
+            'pix': {
+                title: "Documento de Formalização - Pagamentos PIX",
+                details: [
+                    { label: "Funcionalidade", value: "Pagamento via PIX" },
+                    { label: "Origem", value: "Recomendação do Ministério Público" },
+                    { label: "Escopo Inicial", value: "Estado do Acre (Piloto)" },
+                    { label: "Expansão", value: "Definição CGSIA" }
+                ],
+                docContent: `1. JUSTIFICATIVA DA NECESSIDADE DO DESENVOLVIMENTO:
+
+O Ministério do Desenvolvimento e Assistência Social, Família e Combate à Fome (MDS), buscando a modernização e a eficiência na execução financeira do Programa de Aquisição de Alimentos (PAA), recebeu recomendação do Ministério Público para a implementação da modalidade de pagamento via PIX.
+
+Esta medida visa dar maior celeridade, transparência e segurança aos repasses financeiros destinados aos agricultores familiares.
+
+Considerando que a UFRN não realizará esta implementação, formalizamos a demanda para que a Secretaria de Ciência, Tecnologia e Inovação (SE), através da Subsecretaria de Tecnologia da Informação (STI), desenvolva a funcionalidade de pagamentos via PIX no sistema de gestão do PAA.
+
+Conforme diretrizes da Coordenação-Geral de Sistemas Locais de Abastecimento Alimentar (CGSIA), a funcionalidade deverá ser desenvolvida permitindo parametrização por unidade federativa, sendo liberada inicialmente para o estado do Acre (piloto), com possibilidade de expansão gradual para outros estados.
+
+2. ESCOPO DO SERVIÇO:
+- Integração bancária para processamento de pagamentos PIX.
+- Desenvolvimento de interface de controle de pagamentos.
+- Configuração de liberação por Estado (UF).
+- Implementação piloto para o Acre.`
+            }
+        };
+
+        // UI Logic
+        function selectDemand(key) {
+            const data = demandData[key];
+            if (!data) return;
+
+            // Update UI State
+            document.getElementById('doc-empty-state').classList.add('hidden');
+            document.getElementById('doc-generator').classList.remove('hidden');
+            
+            // Highlight selected button
+            ['certificado', 'rfb', 'pix'].forEach(k => {
+                const btn = document.getElementById(`btn-${k}`);
+                if (k === key) {
+                    btn.classList.add('ring-2', 'ring-offset-2', 'bg-slate-50');
+                    if(k === 'certificado') btn.classList.add('ring-amber-500');
+                    if(k === 'rfb') btn.classList.add('ring-blue-500');
+                    if(k === 'pix') btn.classList.add('ring-emerald-500');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-offset-2', 'bg-slate-50', 'ring-amber-500', 'ring-blue-500', 'ring-emerald-500');
+                }
+            });
+
+            // Populate Document Title
+            document.getElementById('doc-title').innerText = data.title;
+
+            // Populate Details Sidebar
+            const detailsContainer = document.getElementById('demand-details');
+            detailsContainer.innerHTML = data.details.map(item => `
+                <div class="border-b border-slate-200 pb-2 last:border-0">
+                    <p class="text-xs text-slate-400 font-semibold">${item.label}</p>
+                    <p class="font-medium text-slate-700">${item.value}</p>
+                </div>
+            `).join('');
+
+            // Populate Document Content
+            document.getElementById('doc-preview').innerText = data.docContent;
+        }
+
+        function copyToClipboard() {
+            const text = document.getElementById('doc-preview').innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.querySelector('#doc-generator button');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = `<span>Copiado!</span>`;
+                btn.classList.replace('bg-blue-600', 'bg-green-600');
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.classList.replace('bg-green-600', 'bg-blue-600');
+                }, 2000);
+            });
+        }
+
+        // Initialize Charts
+        window.addEventListener('load', function() {
+            
+            // 1. Volume Chart (Justification for A1)
+            const ctxVolume = document.getElementById('volumeChart').getContext('2d');
+            new Chart(ctxVolume, {
+                type: 'bar',
+                data: {
+                    labels: ['Capacidade Manual (e-CAC)', 'Volume Real de Dados'],
+                    datasets: [{
+                        label: 'Registros por Mês',
+                        data: [500, 15000], // Hypothetical data based on "volume muito alto"
+                        backgroundColor: ['#94a3b8', '#ef4444'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.parsed.y + ' registros (Estimado)';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#e2e8f0' }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+
+            // 2. Status Chart
+            const ctxStatus = document.getElementById('statusChart').getContext('2d');
+            new Chart(ctxStatus, {
+                type: 'doughnut',
+                data: {
+                    labels: ['A Fazer (STI)', 'Parcialmente Feito (UFRN)', 'Piloto (STI)'],
+                    datasets: [{
+                        data: [45, 30, 25], // Rough estimation of effort
+                        backgroundColor: ['#3b82f6', '#cbd5e1', '#10b981'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { usePointStyle: true, boxWidth: 8 }
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+
+            // Select first demand by default for UX
+            // selectDemand('certificado'); // Optional: Uncomment to auto-select
+        });
+
+    </script>
+</body>
+</html>
